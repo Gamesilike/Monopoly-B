@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Monopoly — Serverless Online Board Game</title>
+  <meta name="description" content="Classic 3D Monopoly with online multiplayer, AI bots, and optional Supabase room persistence." />
+  <meta property="og:title" content="Monopoly — Serverless Online Board Game" />
+  <meta property="og:description" content="Classic 3D Monopoly with online multiplayer, AI bots, and optional Supabase room persistence." />
+  <meta property="og:type" content="website" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@700&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="style.css" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+</head>
+<body>
+  <!-- Full-Viewport 3D Isometric Board -->
+  <div id="canvas-container"></div>
+
+  <!-- Top-Left: Monopoly Logo & Reset Camera -->
+  <header class="hud-top-left">
+    <div class="brand-row">
+      <div class="monopoly-swirl">
+        <svg viewBox="0 0 40 40" width="38" height="38" fill="none">
+          <circle cx="20" cy="20" r="18" fill="#3b97c9" />
+          <path d="M25 13.5C23.5 11.8 21.3 11 19 11C14.6 11 11 14.6 11 19C11 23.4 14.6 27 19 27C23.4 27 27 23.4 27 19V15.5C27 14.1 25.9 13 24.5 13C23.1 13 22 14.1 22 15.5V20.5C22 21.9 20.9 23 19.5 23C18.1 23 17 21.9 17 20.5C17 19.1 18.1 18 19.5 18" stroke="#ffffff" stroke-width="3.4" stroke-linecap="round" />
+        </svg>
+      </div>
+      <span class="monopoly-wordmark">Monopoly</span>
+    </div>
+
+    <div class="cam-bar">
+      <button id="btn-reset-cam" class="monopoly-dark-btn">
+        <svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2.2">
+          <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7" />
+        </svg>
+        <span>Reset camera</span>
+      </button>
+      <button id="btn-reset-gfx" class="monopoly-dark-btn" title="Reload 3D Board Graphics">
+        <span>🔄</span>
+        <span>Reset graphics</span>
+      </button>
+      <button id="btn-touch-mode" class="monopoly-dark-btn" title="Switch 1-Finger Drag between Pan & Rotate">
+        <span>✋</span> <span id="lbl-touch-mode">1-Finger: Pan</span>
+      </button>
+      <button id="btn-cam-follow" class="monopoly-dark-btn mode-active" title="Toggle Automatic Camera Focus on Dice Roll & Pawn Movement">
+        <span>🎥</span> <span id="lbl-cam-follow">Follow: ON</span>
+      </button>
+      <button id="btn-zoom-in" class="monopoly-dark-btn icon-only" title="Zoom In">＋</button>
+      <button id="btn-zoom-out" class="monopoly-dark-btn icon-only" title="Zoom Out">－</button>
+
+      <button id="btn-lobby-open" class="monopoly-dark-btn room-pill" title="Multiplayer Room & Bots">
+        <span>🌐</span> <span id="hud-room-code">ZRHSTN</span>
+      </button>
+      <button id="btn-end-game-all" class="monopoly-dark-btn end-all-btn hidden" title="End the game for all players">
+        <span>🛑</span> <span>End Game</span>
+      </button>
+      <button id="btn-exit-game" class="monopoly-dark-btn exit-game-btn" title="Exit Game (works even if bankrupted)">
+        <span>🚪</span> <span>Exit</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- Reload Resume Ongoing Game Banner (shown for 5 seconds on reload when saved state exists) -->
+  <div id="resume-game-banner" class="resume-game-banner hidden">
+    <div class="resume-banner-copy">
+      <strong id="resume-banner-title">Resume ongoing game?</strong>
+      <span id="resume-banner-sub" class="muted">Saved state found in local storage</span>
+    </div>
+    <div class="resume-banner-btns">
+      <button type="button" id="btn-resume-now" class="monopoly-cyan-mini">Resume Now</button>
+      <button type="button" id="btn-dismiss-resume" class="monopoly-dark-btn">✕</button>
+    </div>
+  </div>
+
+  <!-- Waiting-for-Host Floating Pill (Visible when joined in lobby before host starts) -->
+  <div id="waiting-host-pill" class="waiting-host-pill hidden">
+    <span class="pulse-dot"></span>
+    <span id="waiting-host-text">Joined room — waiting for host to start the game...</span>
+    <button id="btn-reopen-lobby" class="monopoly-cyan-mini">Lobby</button>
+  </div>
+
+  <!-- Top-Right: Player Roster Cards (Exact Monopoly layout) -->
+  <aside class="hud-top-right" id="players-panel"></aside>
+
+  <!-- Tile Hover Property Card (Matches Monopoly Auction/Deed Card style) -->
+  <div id="tile-inspector" class="monopoly-deed-float hidden">
+    <div class="deed-top" id="insp-color-bar">
+      <span id="insp-flag" class="deed-flag"></span>
+      <span id="insp-name" class="deed-title">Pristina</span>
+    </div>
+    <div class="deed-sub-header">
+      <div>
+        <div class="deed-label">Price</div>
+        <div id="insp-price" class="deed-val">$ 60</div>
+      </div>
+      <div>
+        <div class="deed-label">🏠</div>
+        <div id="insp-house-cost" class="deed-val">$ 50</div>
+      </div>
+      <div>
+        <div class="deed-label">🏨</div>
+        <div id="insp-hotel-cost" class="deed-val">$ 50</div>
+      </div>
+    </div>
+    <div class="deed-rows" id="insp-rows"></div>
+    <div class="deed-owner-footer" id="insp-owner">Unowned</div>
+  </div>
+
+  <!-- Active Turn Status Pill (e.g., "Your Turn — Roll dice" / "Waiting for Romeo...") -->
+  <div id="turn-status-banner" class="turn-status-banner hidden">
+    <span id="turn-status-dot" class="turn-status-dot"></span>
+    <span id="turn-status-text">Waiting for Romeo...</span>
+  </div>
+
+  <!-- Bottom-Left: Contextual Monopoly Action Buttons -->
+  <section class="hud-bottom-left" id="action-bar-container">
+    <!-- Rendered dynamically based on turn state:
+         - In Jail: [Buy out for $50] [Use pardon card] [Own Auction] [Roll dice]
+         - Pre-roll: [Properties] [Own Auction] [Roll dice]
+         - Post-roll: [Own Auction] [End turn] -->
+  </section>
+
+  <!-- Bottom-Center: Fullscreen & Client/Sound Settings -->
+  <footer class="hud-bottom-center">
+    <button id="btn-fullscreen" class="monopoly-dark-btn large-util" title="Fullscreen">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3" />
+      </svg>
+      <span class="util-btn-label">Fullscreen</span>
+    </button>
+    <button id="btn-settings" class="monopoly-dark-btn large-util" title="Client / Sound Settings">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z" />
+      </svg>
+      <span class="util-btn-label">Client/Sound Settings</span>
+    </button>
+  </footer>
+
+  <!-- Bottom-Right: Trades (0) & History Panel (Collapsible, Default Normal Size) -->
+  <aside id="feed-panel" class="hud-bottom-right">
+    <div class="ping-bar"><span id="ping-ms">181</span> ms Version 2.0.0</div>
+    <div class="feed-col-tabs">
+      <button type="button" class="feed-tab active" data-feed="trades">Trades (<span id="trade-count-lbl">0</span>)</button>
+      <button type="button" class="feed-tab" data-feed="history">History</button>
+      <button type="button" id="btn-toggle-feed" class="feed-collapse-btn" title="Collapse Trades & History" aria-expanded="true">▾</button>
+    </div>
+    <div id="feed-trades" class="feed-list active"></div>
+    <div id="feed-history" class="feed-list"></div>
+  </aside>
+
+  <!-- MODAL 1: Exact Monopoly 3-Column Live Auction Overlay -->
+  <div id="modal-auction" class="monopoly-overlay hidden">
+    <div class="monopoly-auction-window">
+      <!-- Col 1: Property Rent Card -->
+      <div class="auc-col-left">
+        <div id="auc-prop-color-bar" class="auc-color-banner"></div>
+        <div class="auc-prop-header">
+          <span id="auc-prop-swatch" class="auc-color-swatch"></span>
+          <span id="auc-prop-flag" class="auc-flag"></span>
+          <span id="auc-prop-title">Solar Company</span>
+        </div>
+        <div class="auc-price-strip">
+          <div class="auc-stat">
+            <span class="muted">Price</span>
+            <strong id="auc-base-price">$ 150</strong>
+          </div>
+          <div class="auc-stat">
+            <span class="muted">🏠</span>
+            <strong id="auc-house-val">-</strong>
+          </div>
+          <div class="auc-stat">
+            <span class="muted">🏨</span>
+            <strong id="auc-hotel-val">-</strong>
+          </div>
+        </div>
+        <div id="auc-rent-table" class="auc-rent-rows"></div>
+      </div>
+
+      <!-- Col 2: Auction Ongoing, Cyan Progress Bar, Current Bid & 6 Bid Buttons -->
+      <div class="auc-col-mid">
+        <h2 class="auc-heading">Auction ongoing</h2>
+        <div class="auc-progress-wrap">
+          <div id="auc-timer-fill" class="auc-progress-bar"></div>
+        </div>
+        <div class="auc-sold-in">Sold in <span id="auc-sec-left">5</span>...</div>
+
+        <div class="auc-current-label">Current bid</div>
+        <div class="auc-bidder-row">
+          <div id="auc-bidder-avatar" class="monopoly-oct-avatar sm" style="--ring:#64748b">?</div>
+          <div>
+            <div id="auc-bidder-name" class="auc-bidder-sub">No bidder yet</div>
+            <div id="auc-current-bid" class="auc-bid-amount">$ 10</div>
+          </div>
+        </div>
+
+        <div class="auc-bidding-label">I am bidding</div>
+        <div class="auc-btn-grid" id="auc-bid-grid">
+          <button class="auc-bid-btn" data-inc="2"><strong id="bid-val-2">$ 12</strong><span>+ $ 2</span></button>
+          <button class="auc-bid-btn" data-inc="10"><strong id="bid-val-10">$ 20</strong><span>+ $ 10</span></button>
+          <button class="auc-bid-btn" data-inc="20"><strong id="bid-val-20">$ 30</strong><span>+ $ 20</span></button>
+          <button class="auc-bid-btn" data-inc="50"><strong id="bid-val-50">$ 60</strong><span>+ $ 50</span></button>
+          <button class="auc-bid-btn" data-inc="100"><strong id="bid-val-100">$ 110</strong><span>+ $ 100</span></button>
+          <button class="auc-bid-btn" data-inc="200"><strong id="bid-val-200">$ 210</strong><span>+ $ 200</span></button>
+        </div>
+      </div>
+
+      <!-- Col 3: Live Participants List -->
+      <div class="auc-col-right" id="auc-players-list"></div>
+    </div>
+  </div>
+
+
+  <!-- MODAL 1B: Exact Monopoly "Create own auction" Window -->
+  <div id="modal-own-auction" class="monopoly-overlay hidden">
+    <div class="monopoly-own-auc-wrap">
+      <div class="monopoly-own-auc-window">
+        <button class="trade-close-x" id="btn-close-own-auc-x">✕</button>
+        <!-- Left Column: Selectable Owned Properties -->
+        <div class="own-auc-left">
+          <div id="own-auc-prop-list" class="trade-prop-list"></div>
+        </div>
+
+        <!-- Right Column: Create own auction settings -->
+        <div class="own-auc-right">
+          <h2 class="own-auc-title">Create own auction</h2>
+          <p class="own-auc-desc">
+            You can try to sell one of your properties by conducting an auction with start price and bid reset time.
+          </p>
+
+          <div class="own-auc-field">
+            <label>Reset time in seconds</label>
+            <div class="reset-time-group" id="own-auc-time-btns">
+              <button type="button" class="reset-time-btn" data-sec="3">3</button>
+              <button type="button" class="reset-time-btn active" data-sec="6">6</button>
+              <button type="button" class="reset-time-btn" data-sec="9">9</button>
+            </div>
+          </div>
+
+          <div class="own-auc-field">
+            <label>Start Price</label>
+            <div class="slider-row">
+              <span>$ 0</span>
+              <input type="range" id="own-auc-price-slider" min="0" max="8000" step="10" value="0" />
+              <span>$ 8.000</span>
+            </div>
+            <div class="slider-current" id="own-auc-price-lbl">$ 0</div>
+          </div>
+
+          <div>
+            <button id="btn-conduct-own-auc" class="monopoly-cyan-btn">Conduct auction now</button>
+          </div>
+        </div>
+      </div>
+
+      <button id="btn-close-own-auc-pill" class="monopoly-close-pill">✕ Close</button>
+    </div>
+  </div>
+
+  <!-- MODAL 2: Exact Monopoly Split-Pane Trade & Negotiation Modal -->
+  <div id="modal-trade" class="monopoly-overlay hidden">
+    <div class="monopoly-trade-window">
+      <button class="trade-close-x" id="btn-close-trade">✕</button>
+      <div class="trade-split">
+        <!-- Left Trader -->
+        <div class="trade-pane">
+          <div class="trader-header">
+            <div id="tr-left-avatar" class="monopoly-oct-avatar lg" style="--ring:#22c55e">?</div>
+            <div class="trader-controls">
+              <div class="trader-name-row">
+                <strong id="tr-left-name">Zahur</strong>
+                <select id="tr-left-select" class="hidden"></select>
+              </div>
+              <div class="slider-row">
+                <span>$ 0</span>
+                <input type="range" id="tr-left-slider" min="0" max="1500" value="0" />
+                <span id="tr-left-max">$ 1.500</span>
+              </div>
+              <div class="slider-current" id="tr-left-cash-lbl">$ 0</div>
+              <div class="trade-pardon-row" id="tr-left-pardon-box">
+                <span>🎫 Pardon Cards: <strong id="tr-left-pardon-avail">0</strong></span>
+                <div class="pardon-step-btns">
+                  <button type="button" class="pardon-step-btn" id="tr-left-pardon-minus">−</button>
+                  <strong id="tr-left-pardon-val">0</strong>
+                  <button type="button" class="pardon-step-btn" id="tr-left-pardon-plus">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="tr-left-props" class="trade-prop-list"></div>
+        </div>
+
+        <!-- Right Trader -->
+        <div class="trade-pane">
+          <div class="trader-header">
+            <div id="tr-right-avatar" class="monopoly-oct-avatar lg" style="--ring:#eab308">?</div>
+            <div class="trader-controls">
+              <div class="trader-name-row">
+                <strong id="tr-right-name">Romeo</strong>
+                <select id="tr-right-select" class="monopoly-select"></select>
+              </div>
+              <div class="slider-row">
+                <span>$ 0</span>
+                <input type="range" id="tr-right-slider" min="0" max="1500" value="0" />
+                <span id="tr-right-max">$ 1.500</span>
+              </div>
+              <div class="slider-current" id="tr-right-cash-lbl">$ 0</div>
+              <div class="trade-pardon-row" id="tr-right-pardon-box">
+                <span>🎫 Pardon Cards: <strong id="tr-right-pardon-avail">0</strong></span>
+                <div class="pardon-step-btns">
+                  <button type="button" class="pardon-step-btn" id="tr-right-pardon-minus">−</button>
+                  <strong id="tr-right-pardon-val">0</strong>
+                  <button type="button" class="pardon-step-btn" id="tr-right-pardon-plus">+</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="tr-right-props" class="trade-prop-list"></div>
+        </div>
+      </div>
+
+      <div class="trade-footer" id="trade-footer-btns">
+        <!-- Create mode: [Make offer] [Close]
+             Review mode: [Accept] [Negotiate] [Decline] [Close] -->
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 3: Property Purchase Prompt -->
+  <div id="modal-buy" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window">
+      <div class="auc-prop-header" id="buy-header">
+        <span id="buy-flag" class="auc-flag">🇽🇰</span>
+        <span id="buy-name">Peja</span>
+      </div>
+      <div class="buy-body">
+        <div class="buy-price-tag" id="buy-price">$ 60</div>
+        <div id="buy-rent-list" class="auc-rent-rows"></div>
+      </div>
+      <div class="buy-footer">
+        <button id="btn-confirm-buy" class="monopoly-cyan-btn">Buy for <span id="buy-btn-amt">$ 60</span></button>
+        <button id="btn-start-auction" class="monopoly-dark-btn">Auction</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 4: Property Building / Mortgage Manager -->
+  <div id="modal-manage" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window wide-manage">
+      <div class="modal-bar">
+        <h3>Manage Properties</h3>
+        <div class="bank-supply-pills" id="bank-supply-pills">
+          <span class="supply-pill">💵 Cash: <strong id="manage-player-cash">$ 1.500</strong></span>
+          <span class="supply-pill">🏠 Houses: <strong id="bank-houses-left">32</strong>/32</span>
+          <span class="supply-pill">🏨 Hotels: <strong id="bank-hotels-left">12</strong>/12</span>
+        </div>
+        <button class="trade-close-x static" data-close="modal-manage">✕</button>
+      </div>
+      <div class="manage-plan-bar" id="manage-plan-bar">
+        <div class="manage-plan-stats" id="manage-plan-stats"></div>
+        <div class="manage-plan-actions">
+          <div class="manage-filter-tabs" id="manage-filter-tabs">
+            <button type="button" class="manage-filter-btn active" data-mfilter="all">All</button>
+            <button type="button" class="manage-filter-btn" data-mfilter="set">Full Sets</button>
+            <button type="button" class="manage-filter-btn" data-mfilter="mortgaged">Mortgaged</button>
+          </div>
+          <button type="button" class="monopoly-cyan-mini" id="btn-build-even-set" title="Build 1 house/hotel evenly across any complete color set you can afford">⚡ Build Evenly</button>
+        </div>
+      </div>
+      <div id="manage-list" class="manage-grid"></div>
+    </div>
+  </div>
+
+  <!-- MODAL 5: Authentic Physical Monopoly Chance / Community Chest Card -->
+  <div id="modal-card" class="monopoly-overlay hidden">
+    <div class="real-card-stage">
+      <div id="monopoly-card-inner" class="real-card-inner">
+        <!-- Card Back (Classic Orange Chance '?' or Blue Community Chest) -->
+        <div id="monopoly-card-back" class="real-card-face back">
+          <div class="real-card-border">
+            <div id="card-back-art" class="real-back-art">?</div>
+            <div id="card-back-label" class="real-back-label">CHANCE</div>
+          </div>
+        </div>
+        <!-- Card Front (Classic Cream Printed Monopoly Card with Vector Illustration) -->
+        <div id="monopoly-card-front" class="real-card-face front">
+          <div class="real-card-border">
+            <div id="card-title" class="real-front-header">CHANCE</div>
+            <div id="card-svg-art" class="real-front-svg"></div>
+            <p id="card-text" class="real-front-body">Advance to GO (Collect $200).</p>
+            <button id="btn-card-ok" class="real-card-ok-btn">OK</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 6: Serverless GitHub Pages Multiplayer Lobby -->
+  <div id="modal-lobby" class="monopoly-overlay">
+    <div class="monopoly-lobby-window">
+      <div class="modal-bar">
+        <h2>🌐 Monopoly — Serverless Online Lobby</h2>
+        <button class="trade-close-x static" data-close="modal-lobby">✕</button>
+      </div>
+      <div class="lobby-cols">
+        <div class="lobby-box">
+          <h3>Your Profile & Room Host</h3>
+          <label>Username</label>
+          <input type="text" id="input-player-name" class="monopoly-input" placeholder="Enter your name" value="" maxlength="16" />
+
+          <label>Octagon Ring Color</label>
+          <div class="ring-picker" id="ring-picker"></div>
+
+          <label>Room Code (Share link with friends on same Wi-Fi or online)</label>
+          <div class="copy-row">
+            <input type="text" id="host-room-id" class="monopoly-input mono" readonly value="ZRHSTN" />
+            <button id="btn-copy-link" class="monopoly-cyan-btn">Copy Link</button>
+          </div>
+          <small id="peer-status-text" class="muted">Initializing P2P WebRTC...</small>
+        </div>
+
+        <div class="lobby-box">
+          <h3>Join Friend or Add Players</h3>
+          <label>Enter Friend's Room Code</label>
+          <div class="copy-row">
+            <input type="text" id="join-room-input" class="monopoly-input mono" placeholder="e.g. ZRHSTN" />
+            <button id="btn-join-room" class="monopoly-cyan-btn">Join</button>
+          </div>
+
+          <div class="local-btns">
+            <button id="btn-add-bot" class="monopoly-dark-btn full">+ Add AI Bot (Romeo / Binith)</button>
+            <div class="copy-row">
+              <input type="text" id="local-human-name" class="monopoly-input" placeholder="Pass & Play name" maxlength="16" />
+              <button id="btn-add-local" class="monopoly-dark-btn">+ Human</button>
+            </div>
+          </div>
+
+          <div class="roster-box">
+            <div class="muted">Players in Room (<span id="lobby-count">1</span>/6)</div>
+            <ul id="lobby-roster"></ul>
+          </div>
+        </div>
+      </div>
+      <div class="lobby-footer">
+        <label class="chk-row">
+          <input type="checkbox" id="opt-fast-mode" /> Fast Start (Deal 2 starter properties each)
+        </label>
+        <button id="btn-start-game" class="monopoly-cyan-btn large">Start Game</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 7: Client/Sound Settings -->
+  <div id="modal-settings" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window">
+      <div class="modal-bar">
+        <h3>Client / Sound Settings</h3>
+        <button class="trade-close-x static" data-close="modal-settings">✕</button>
+      </div>
+      <div class="buy-body">
+        <button id="btn-toggle-sound" class="monopoly-dark-btn full">🔊 Sound Effects: ON</button>
+        <button id="btn-top-view" class="monopoly-dark-btn full">⊞ Top-Down Camera View</button>
+        <p class="muted" style="font-size:0.8rem;line-height:1.45;">
+          <strong>Controls:</strong> Pinch with two fingers (or scroll wheel) to zoom anywhere • 1-finger drag (or left-drag) rotates • 2-finger pan (or right-drag) moves • Double-tap/click any tile to focus.
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 8: Explicit Bankruptcy Confirmation Dialog -->
+  <div id="modal-confirm-bankrupt" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window" style="max-width:340px;">
+      <div class="modal-bar">
+        <strong style="color:#f87171;">⚠️ Confirm Bankruptcy</strong>
+        <button type="button" class="trade-close-x static" id="btn-cancel-bankrupt-x">✕</button>
+      </div>
+      <div class="buy-body" style="gap:12px;">
+        <p id="bankrupt-confirm-text" style="margin:0;font-size:0.84rem;line-height:1.45;color:#e2e8f0;">
+          Are you sure you want to declare bankruptcy? All of your cash and properties will return to the bank and you will be eliminated from this round.
+        </p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" id="btn-cancel-bankrupt" class="monopoly-dark-btn" style="flex:1;justify-content:center;">Cancel</button>
+          <button type="button" id="btn-confirm-bankrupt" class="monopoly-cyan-btn" style="flex:1;justify-content:center;background:#dc2626;border-color:#ef4444;">Yes, Bankrupt</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 9: Exit Game Confirmation Dialog -->
+  <div id="modal-confirm-exit" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window" style="max-width:340px;">
+      <div class="modal-bar">
+        <strong style="color:#fca5a5;">🚪 Exit Game</strong>
+        <button type="button" class="trade-close-x static" id="btn-cancel-exit-x">✕</button>
+      </div>
+      <div class="buy-body" style="gap:12px;">
+        <p id="exit-confirm-text" style="margin:0;font-size:0.84rem;line-height:1.45;color:#e2e8f0;">
+          Exit this match? Your player will leave the game and return you to a fresh room.
+        </p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" id="btn-cancel-exit" class="monopoly-dark-btn" style="flex:1;justify-content:center;">Stay</button>
+          <button type="button" id="btn-confirm-exit" class="monopoly-cyan-btn" style="flex:1;justify-content:center;background:#dc2626;border-color:#ef4444;">Yes, Exit</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 10: Host End Game For All Confirmation Dialog -->
+  <div id="modal-confirm-end-all" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window" style="max-width:350px;">
+      <div class="modal-bar">
+        <strong style="color:#fbbf24;">🛑 End Game for All Players</strong>
+        <button type="button" class="trade-close-x static" id="btn-cancel-end-all-x">✕</button>
+      </div>
+      <div class="buy-body" style="gap:12px;">
+        <p id="end-all-confirm-text" style="margin:0;font-size:0.84rem;line-height:1.45;color:#e2e8f0;">
+          End this match for everyone right now? All players will immediately see the final result and the room will close.
+        </p>
+        <div style="display:flex;gap:8px;justify-content:flex-end;">
+          <button type="button" id="btn-cancel-end-all" class="monopoly-dark-btn" style="flex:1;justify-content:center;">Cancel</button>
+          <button type="button" id="btn-confirm-end-all" class="monopoly-cyan-btn" style="flex:1;justify-content:center;background:#d97706;border-color:#f59e0b;color:#ffffff;">End for All</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL 11: End-of-Game Match Summary Card -->
+  <div id="modal-match-summary" class="monopoly-overlay hidden">
+    <div class="monopoly-compact-window match-summary-window">
+      <div class="modal-bar">
+        <strong id="summary-modal-title" style="color:#facc15;">🏆 Match Summary</strong>
+        <button type="button" class="trade-close-x static" id="btn-close-summary-x">✕</button>
+      </div>
+      <div class="buy-body" style="gap:12px;">
+        <div id="summary-winner-hero" class="summary-winner-hero"></div>
+        <div id="summary-highlights" class="summary-highlights-grid"></div>
+        <div class="summary-standings-wrap">
+          <div class="muted" style="font-size:0.72rem;font-weight:700;margin-bottom:6px;text-transform:uppercase;letter-spacing:0.04em;">Final Standings</div>
+          <div id="summary-standings-list" class="summary-standings-list"></div>
+        </div>
+        <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:2px;">
+          <button type="button" id="btn-summary-close" class="monopoly-dark-btn" style="flex:1;justify-content:center;">View Board</button>
+          <button type="button" id="btn-summary-new-game" class="monopoly-cyan-btn" style="flex:1.2;justify-content:center;">🔄 Play Again</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="board-data.js"></script>
+  <script src="sound.js"></script>
+  <script src="network.js"></script>
+  <script src="graphics3d.js"></script>
+  <script src="game.js"></script>
+</body>
+</html>

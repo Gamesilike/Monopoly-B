@@ -1,0 +1,2142 @@
+:root {
+  --bg-canvas: #242936;
+  --panel-dark: #181c26;
+  --panel-mid: #1e2330;
+  --panel-card: #232938;
+  --monopoly-cyan: #3898c9;
+  --monopoly-cyan-hover: #47aadD;
+  --monopoly-btn-dark: #252b38;
+  --border-subtle: rgba(255, 255, 255, 0.08);
+  --text-main: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  user-select: none;
+}
+
+html, body {
+  overscroll-behavior: none;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background: radial-gradient(circle at 46% 48%, #2c3242 0%, #202531 65%, #171b24 100%);
+  color: var(--text-main);
+  font-family: 'Inter', system-ui, -apple-system, sans-serif;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+}
+
+#canvas-container {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+  cursor: grab;
+  touch-action: none;
+}
+
+#canvas-container:active {
+  cursor: grabbing;
+}
+
+/* Top-Left Monopoly Logo & Reset Camera */
+.hud-top-left {
+  position: fixed;
+  top: 14px;
+  left: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.brand-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.monopoly-wordmark {
+  font-family: 'Fredoka', sans-serif;
+  font-size: 2.15rem;
+  font-weight: 700;
+  color: #ffffff;
+  letter-spacing: -0.5px;
+  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.45);
+}
+
+.cam-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.monopoly-dark-btn.icon-only {
+  padding: 8px 12px;
+  font-size: 1rem;
+  font-weight: 800;
+  min-width: 38px;
+  justify-content: center;
+}
+
+.monopoly-dark-btn.mode-active {
+  border-color: var(--monopoly-cyan);
+  color: #7dd3fc;
+}
+
+.monopoly-dark-btn {
+  background: rgba(34, 40, 52, 0.92);
+  border: 1px solid var(--border-subtle);
+  color: #e2e8f0;
+  padding: 8px 13px;
+  border-radius: 4px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  transition: background 0.15s;
+}
+
+.monopoly-dark-btn:hover {
+  background: #2f3749;
+}
+
+.monopoly-dark-btn.large-util {
+  padding: 11px 22px;
+  font-size: 0.86rem;
+}
+
+.monopoly-dark-btn.full {
+  width: 100%;
+  justify-content: center;
+}
+
+.room-pill {
+  color: #7dd3fc;
+}
+
+/* Octagonal Avatar Ring (Exact Monopoly '?' clipped octagon) */
+.monopoly-oct-avatar {
+  width: 58px;
+  height: 58px;
+  background: var(--ring, #22c55e);
+  clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  position: relative;
+}
+
+.monopoly-oct-avatar::after {
+  content: attr(data-glyph);
+  width: 50px;
+  height: 50px;
+  background: #1a1f2b;
+  clip-path: polygon(22% 0%, 78% 0%, 100% 22%, 100% 78%, 78% 100%, 22% 100%, 0% 78%, 0% 22%);
+  display: grid;
+  place-items: center;
+  font-size: 1.85rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+
+.monopoly-oct-avatar.sm {
+  width: 44px;
+  height: 44px;
+}
+
+.monopoly-oct-avatar.sm::after {
+  width: 38px;
+  height: 38px;
+  font-size: 1.35rem;
+}
+
+.monopoly-oct-avatar.lg {
+  width: 68px;
+  height: 68px;
+}
+
+.monopoly-oct-avatar.lg::after {
+  width: 58px;
+  height: 58px;
+  font-size: 2.2rem;
+}
+
+/* Top-Right Player Cards */
+.hud-top-right {
+  position: fixed;
+  top: 14px;
+  right: 16px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  width: 350px;
+}
+
+.monopoly-player-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.p-left-controls {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 112px;
+  justify-content: flex-end;
+}
+
+.p-target-icon {
+  color: #cbd5e1;
+  font-size: 0.95rem;
+  opacity: 0.85;
+}
+
+.p-money-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+
+.p-cash-val {
+  font-size: 0.88rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.p-cash-val.negative {
+  color: #f87171;
+}
+
+.monopoly-cyan-mini {
+  background: var(--monopoly-cyan);
+  border: none;
+  color: #ffffff;
+  font-size: 0.74rem;
+  font-weight: 700;
+  padding: 5px 12px;
+  border-radius: 3px;
+  cursor: pointer;
+  min-width: 68px;
+}
+
+.monopoly-cyan-mini:hover {
+  background: var(--monopoly-cyan-hover);
+}
+
+.p-card-box {
+  flex: 1;
+  background: rgba(24, 28, 38, 0.92);
+  border-radius: 4px;
+  padding: 6px 10px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.p-card-box.active-turn {
+  box-shadow: 0 0 0 1px rgba(56, 189, 248, 0.55);
+}
+
+.p-card-box.bankrupt {
+  opacity: 0.45;
+}
+
+.p-details {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.p-top-line {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+}
+
+.p-username {
+  font-size: 0.92rem;
+  font-weight: 700;
+  color: #ffffff;
+}
+
+.p-level {
+  font-size: 0.65rem;
+  color: var(--text-muted);
+}
+
+.p-level strong {
+  font-size: 0.85rem;
+  color: #ffffff;
+}
+
+.p-status-line {
+  font-size: 0.72rem;
+  color: #cbd5e1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.status-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #4ade80;
+}
+
+.p-underline {
+  height: 2px;
+  width: 100%;
+  background: rgba(255, 255, 255, 0.12);
+  margin-top: 3px;
+}
+
+/* Bottom-Left Action Buttons (Stacked vertically on every device) */
+.hud-bottom-left {
+  position: fixed;
+  bottom: 14px;
+  left: 18px;
+  z-index: 10;
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 8px;
+  width: 210px;
+}
+
+.hud-bottom-left .monopoly-action-btn {
+  width: 100%;
+  justify-content: center;
+}
+
+.monopoly-action-btn {
+  background: var(--monopoly-cyan);
+  border: none;
+  border-radius: 3px;
+  color: #ffffff;
+  font-size: 0.82rem;
+  font-weight: 700;
+  padding: 11px 12px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
+  transition: background 0.15s, opacity 0.15s;
+}
+
+.monopoly-action-btn:hover:not(:disabled) {
+  background: var(--monopoly-cyan-hover);
+}
+
+.monopoly-action-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.monopoly-action-btn.dark-variant {
+  background: rgba(34, 40, 52, 0.94);
+  border: 1px solid var(--border-subtle);
+}
+
+/* Bottom-Center Utility Buttons */
+.hud-bottom-center {
+  position: fixed;
+  bottom: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 10;
+  display: flex;
+  gap: 10px;
+}
+
+/* Bottom-Right Trades & History Dock (Compact width to keep board clear) */
+.hud-bottom-right {
+  position: fixed;
+  bottom: 14px;
+  right: 16px;
+  z-index: 10;
+  width: 172px;
+  height: 195px;
+  background: rgba(24, 28, 38, 0.90);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  display: flex;
+  flex-direction: column;
+}
+
+.ping-bar {
+  position: absolute;
+  top: -19px;
+  right: 2px;
+  font-size: 0.64rem;
+  color: var(--text-muted);
+}
+
+.feed-col-tabs {
+  display: flex;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.feed-tab {
+  flex: 1;
+  background: transparent;
+  border: none;
+  color: var(--text-muted);
+  font-size: 0.70rem;
+  font-weight: 700;
+  padding: 7px 4px;
+  cursor: pointer;
+}
+
+.feed-tab.active {
+  color: #ffffff;
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.feed-list {
+  display: none;
+  flex: 1;
+  overflow-y: auto;
+  padding: 7px;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.70rem;
+  line-height: 1.35;
+}
+
+.feed-list.active {
+  display: flex;
+}
+
+.hist-entry {
+  display: flex;
+  align-items: flex-start;
+  gap: 6px;
+  color: #e2e8f0;
+}
+
+.hist-dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.trade-card-mini {
+  background: rgba(255, 255, 255, 0.05);
+  border-radius: 3px;
+  padding: 7px;
+  cursor: pointer;
+  border-left: 3px solid var(--monopoly-cyan);
+}
+
+/* Floating Tile Hover Deed Card */
+.monopoly-deed-float {
+  position: fixed;
+  top: 112px;
+  left: 18px;
+  z-index: 15;
+  width: 245px;
+  background: #1b202c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.6);
+  pointer-events: none;
+}
+
+.deed-top {
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.deed-flag {
+  font-size: 1.35rem;
+}
+
+.deed-title {
+  font-weight: 700;
+  font-size: 0.95rem;
+}
+
+.deed-sub-header {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 8px 6px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-size: 0.78rem;
+}
+
+.deed-label {
+  color: var(--text-muted);
+  font-size: 0.7rem;
+}
+
+.deed-val {
+  font-weight: 700;
+  margin-top: 2px;
+}
+
+.deed-rows {
+  padding: 6px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+}
+
+.deed-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+}
+
+.deed-owner-footer {
+  padding: 7px 12px;
+  font-size: 0.72rem;
+  color: #7dd3fc;
+  background: rgba(0, 0, 0, 0.25);
+  text-align: center;
+}
+
+/* Overlays & Modals */
+.monopoly-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(12, 15, 22, 0.72);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 16px;
+}
+
+.hidden {
+  display: none !important;
+}
+
+/* EXACT Monopoly 3-COLUMN AUCTION WINDOW */
+.monopoly-auction-window {
+  width: 100%;
+  max-width: 920px;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  display: grid;
+  grid-template-columns: 270px 1fr 220px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.75);
+  overflow: hidden;
+}
+
+.auc-col-left {
+  background: #171b26;
+  border-right: 1px solid var(--border-subtle);
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auc-prop-header {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 1.05rem;
+  font-weight: 700;
+}
+
+.auc-flag {
+  font-size: 1.5rem;
+}
+
+.auc-price-strip {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  text-align: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.auc-stat {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+
+.auc-rent-rows {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  font-size: 0.8rem;
+}
+
+.auc-rent-line {
+  display: flex;
+  justify-content: space-between;
+  padding: 6px 4px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.auc-col-mid {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.auc-heading {
+  font-size: 1.15rem;
+  font-weight: 600;
+}
+
+/* Angled cyan countdown bar matching Monopoly screenshot */
+.auc-progress-wrap {
+  width: 100%;
+  height: 36px;
+  background: #131722;
+  border-radius: 2px;
+  overflow: hidden;
+}
+
+.auc-progress-bar {
+  height: 100%;
+  width: 85%;
+  background: var(--monopoly-cyan);
+  clip-path: polygon(0 0, 100% 0, 96% 100%, 0% 100%);
+  transition: width 0.25s linear;
+}
+
+.auc-sold-in {
+  text-align: right;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  margin-top: -6px;
+}
+
+.auc-current-label, .auc-bidding-label {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.auc-bidder-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auc-bidder-sub {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.auc-bid-amount {
+  font-size: 1.35rem;
+  font-weight: 700;
+}
+
+.auc-btn-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.auc-bid-btn {
+  background: var(--monopoly-cyan);
+  border: none;
+  border-radius: 3px;
+  color: #ffffff;
+  padding: 8px 6px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  cursor: pointer;
+}
+
+.auc-bid-btn:disabled {
+  background: #232938;
+  color: #94a3b8;
+  cursor: not-allowed;
+}
+
+.auc-bid-btn strong {
+  font-size: 0.88rem;
+}
+
+.auc-bid-btn span {
+  font-size: 0.68rem;
+  opacity: 0.9;
+}
+
+.auc-col-right {
+  background: #171b26;
+  border-left: 1px solid var(--border-subtle);
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.auc-participant {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  background: #1e2433;
+  padding: 8px;
+  border-radius: 3px;
+}
+
+/* EXACT Monopoly SPLIT-PANE TRADE MODAL */
+.monopoly-trade-window {
+  width: 100%;
+  max-width: 900px;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  position: relative;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+  display: flex;
+  flex-direction: column;
+}
+
+.trade-close-x {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  background: transparent;
+  border: none;
+  color: #cbd5e1;
+  font-size: 1.3rem;
+  cursor: pointer;
+  z-index: 5;
+}
+
+.trade-close-x.static {
+  position: static;
+}
+
+.trade-split {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 360px;
+}
+
+.trade-pane {
+  padding: 18px 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.trade-pane:first-child {
+  border-right: 1px solid var(--border-subtle);
+}
+
+.trader-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+
+.trader-controls {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.trader-name-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 1.05rem;
+}
+
+.slider-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+}
+
+.slider-row input[type="range"] {
+  flex: 1;
+  accent-color: var(--monopoly-cyan);
+  cursor: pointer;
+}
+
+.slider-current {
+  text-align: center;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+.trade-prop-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 250px;
+  overflow-y: auto;
+}
+
+.trade-prop-card {
+  background: #222836;
+  border: 1px solid transparent;
+  border-radius: 3px;
+  padding: 9px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+  transition: border-color 0.14s, background 0.14s;
+}
+
+.trade-prop-card.selected {
+  border-color: #ffffff;
+  background: #2a3142;
+}
+
+.tp-left {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tp-top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.tp-houses {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.tp-price {
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.trade-footer {
+  padding: 14px 20px;
+  display: flex;
+  gap: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.monopoly-cyan-btn {
+  background: var(--monopoly-cyan);
+  border: none;
+  border-radius: 3px;
+  color: #ffffff;
+  font-size: 0.84rem;
+  font-weight: 700;
+  padding: 10px 18px;
+  cursor: pointer;
+}
+
+.monopoly-cyan-btn:hover:not(:disabled) {
+  background: var(--monopoly-cyan-hover);
+}
+
+.monopoly-cyan-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.monopoly-cyan-btn.full {
+  width: 100%;
+}
+
+.monopoly-cyan-btn.large {
+  padding: 12px 26px;
+  font-size: 0.92rem;
+}
+
+/* Compact & Lobby Modals */
+.monopoly-compact-window {
+  width: 100%;
+  max-width: 380px;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 18px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+}
+
+.monopoly-compact-window.wide-manage {
+  max-width: 620px;
+}
+
+.modal-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: 10px;
+}
+
+.buy-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.buy-body.center {
+  align-items: center;
+  text-align: center;
+}
+
+.buy-price-tag {
+  font-size: 1.4rem;
+  font-weight: 800;
+  color: #38bdf8;
+  text-align: center;
+}
+
+.buy-footer {
+  display: flex;
+  gap: 10px;
+}
+
+.buy-footer > button {
+  flex: 1;
+}
+
+.monopoly-lobby-window {
+  width: 100%;
+  max-width: 680px;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  border-radius: 4px;
+  padding: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.8);
+}
+
+.lobby-cols {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.lobby-box {
+  background: #151924;
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.lobby-box h3 {
+  font-size: 0.92rem;
+  color: #38bdf8;
+}
+
+.lobby-box label {
+  font-size: 0.74rem;
+  color: var(--text-muted);
+}
+
+.monopoly-input, .monopoly-select {
+  background: #10131c;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  color: #ffffff;
+  padding: 8px 10px;
+  border-radius: 3px;
+  font-size: 0.84rem;
+  width: 100%;
+}
+
+.mono {
+  font-family: monospace;
+}
+
+.copy-row {
+  display: flex;
+  gap: 6px;
+}
+
+.ring-picker {
+  display: flex;
+  gap: 8px;
+}
+
+.ring-opt {
+  width: 30px;
+  height: 30px;
+  border-radius: 4px;
+  cursor: pointer;
+  border: 2px solid transparent;
+}
+
+.ring-opt.selected {
+  border-color: #ffffff;
+  transform: scale(1.1);
+}
+
+.ring-opt.taken {
+  opacity: 0.25;
+  cursor: not-allowed;
+  position: relative;
+}
+
+.local-btns {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.roster-box ul {
+  list-style: none;
+  margin-top: 6px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.roster-box li {
+  background: #1e2433;
+  padding: 6px 10px;
+  border-radius: 3px;
+  font-size: 0.8rem;
+  display: flex;
+  justify-content: space-between;
+}
+
+.lobby-footer {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  border-top: 1px solid var(--border-subtle);
+  padding-top: 12px;
+}
+
+.chk-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.manage-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 10px;
+  max-height: 360px;
+  overflow-y: auto;
+}
+
+.manage-item {
+  background: #222836;
+  padding: 10px;
+  border-radius: 3px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.muted {
+  color: var(--text-muted);
+}
+
+
+/* Dynamic Bidder Color on Auction Countdown Bar */
+.auc-progress-bar.has-bidder {
+  background: var(--bidder-bar-color, #facc15);
+}
+
+/* Exact Monopoly "Create own auction" Split-Pane Modal */
+.monopoly-own-auc-wrap {
+  width: 100%;
+  max-width: 900px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+}
+
+.monopoly-own-auc-window {
+  width: 100%;
+  background: #1a1f2c;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 4px;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  min-height: 360px;
+  position: relative;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.78);
+}
+
+.own-auc-left {
+  padding: 18px 20px;
+  border-right: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+}
+
+.own-auc-right {
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.own-auc-title {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #f8fafc;
+}
+
+.own-auc-desc {
+  font-size: 0.84rem;
+  line-height: 1.45;
+  color: #cbd5e1;
+}
+
+.own-auc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.own-auc-field label {
+  font-size: 0.76rem;
+  color: var(--text-muted);
+}
+
+.reset-time-group {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.reset-time-btn {
+  background: #ffffff;
+  color: #0f172a;
+  border: none;
+  border-radius: 3px;
+  padding: 8px 0;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.14s, color 0.14s;
+}
+
+.reset-time-btn.active {
+  background: var(--monopoly-cyan);
+  color: #ffffff;
+}
+
+.monopoly-close-pill {
+  background: rgba(24, 28, 38, 0.94);
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #e2e8f0;
+  padding: 10px 26px;
+  border-radius: 999px;
+  font-size: 0.9rem;
+  font-weight: 600;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+.monopoly-close-pill:hover {
+  background: #252b38;
+}
+
+/* Authentic Printed Monopoly Chance / Community Chest Card */
+.real-card-stage {
+  perspective: 1200px;
+  width: 380px;
+  height: 235px;
+}
+
+.real-card-inner {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  animation: realCardDrawFlip 0.82s cubic-bezier(0.2, 0.88, 0.32, 1) forwards;
+}
+
+@keyframes realCardDrawFlip {
+  0%   { transform: translateY(90px) scale(0.35) rotateY(180deg) rotateZ(-28deg); opacity: 0; }
+  45%  { transform: translateY(-12px) scale(0.95) rotateY(90deg) rotateZ(-6deg); opacity: 1; }
+  100% { transform: translateY(0) scale(1) rotateY(0deg) rotateZ(0deg); opacity: 1; }
+}
+
+.real-card-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  border-radius: 6px;
+  padding: 10px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.78);
+}
+
+.real-card-face.back {
+  transform: rotateY(180deg);
+  background: #f97316;
+  color: #ffffff;
+}
+
+.real-card-face.back.chest-theme {
+  background: #2563eb;
+}
+
+.real-card-face.back .real-card-border {
+  width: 100%;
+  height: 100%;
+  border: 3px dashed rgba(255, 255, 255, 0.85);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+}
+
+.real-back-art {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 5rem;
+  font-weight: 900;
+  line-height: 1;
+}
+
+.real-back-label {
+  font-size: 0.95rem;
+  font-weight: 800;
+  letter-spacing: 2px;
+}
+
+.real-card-face.front {
+  background: #fbf8e8;
+  color: #111827;
+}
+
+.real-card-face.front .real-card-border {
+  width: 100%;
+  height: 100%;
+  border: 3px solid #c2410c;
+  padding: 12px 16px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+}
+
+.real-card-face.front.chest-theme .real-card-border {
+  border-color: #1d4ed8;
+}
+
+.real-front-header {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.92rem;
+  font-weight: 900;
+  letter-spacing: 2px;
+  color: #c2410c;
+}
+
+.real-card-face.front.chest-theme .real-front-header {
+  color: #1d4ed8;
+}
+
+.real-front-svg {
+  height: 54px;
+  display: grid;
+  place-items: center;
+}
+
+.real-front-body {
+  font-family: Georgia, 'Times New Roman', serif;
+  font-size: 0.95rem;
+  font-weight: 700;
+  line-height: 1.35;
+  color: #111827;
+}
+
+.real-card-ok-btn {
+  background: #111827;
+  color: #fbf8e8;
+  border: none;
+  border-radius: 3px;
+  padding: 6px 26px;
+  font-size: 0.78rem;
+  font-weight: 800;
+  letter-spacing: 1px;
+  cursor: pointer;
+}
+
+.real-card-ok-btn:hover {
+  background: #334155;
+}
+
+/* Floating Waiting-for-Host Banner (Shows live 3D board while in pre-game lobby) */
+.waiting-host-pill {
+  position: fixed;
+  top: 14px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 14;
+  background: rgba(24, 28, 38, 0.94);
+  border: 1px solid rgba(56, 189, 248, 0.45);
+  border-radius: 999px;
+  padding: 7px 14px;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  color: #e2e8f0;
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.5);
+}
+
+.pulse-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #38bdf8;
+  box-shadow: 0 0 10px #38bdf8;
+  animation: pulseGlow 1.4s infinite ease-in-out;
+}
+
+@keyframes pulseGlow {
+  0%, 100% { opacity: 0.45; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.2); }
+}
+
+/* Bank House/Hotel Supply Pills & Manage Property Status */
+.bank-supply-pills {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.supply-pill {
+  background: #131722;
+  border: 1px solid var(--border-subtle);
+  border-radius: 999px;
+  padding: 4px 10px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.supply-pill strong {
+  color: #4ade80;
+}
+
+.monopoly-cyan-mini:disabled {
+  background: #2b3242;
+  color: #64748b;
+  cursor: not-allowed;
+}
+
+.manage-hint {
+  font-size: 0.68rem;
+  color: var(--text-muted);
+}
+
+.p-target-btn {
+  background: transparent;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  border-radius: 3px;
+  color: #e2e8f0;
+  font-size: 0.95rem;
+  width: 26px;
+  height: 26px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+
+.p-target-btn:hover {
+  background: rgba(56, 152, 201, 0.25);
+  border-color: var(--monopoly-cyan);
+  color: #7dd3fc;
+}
+
+/* Auction Property Color Banner & Swatch */
+.auc-color-banner {
+  height: 12px;
+  width: 100%;
+  border-radius: 3px;
+  background: #334155;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+}
+
+.auc-color-swatch {
+  width: 16px;
+  height: 16px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  border: 1px solid rgba(255, 255, 255, 0.25);
+}
+
+/* Mobile Responsive Layout: Stack action buttons & icon-only Fullscreen/Settings */
+
+/* Unified Mobile View Applied Across All Devices */
+/* 1. TOP HANDHELD HEADER BAR: Brand + Camera/Graphics + Fullscreen/Settings Icons in one clean row */
+.hud-top-left {
+  top: max(6px, env(safe-area-inset-top));
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  flex-direction: row;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 8px;
+  background: rgba(20, 24, 34, 0.88);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 10px;
+  padding: 5px 8px;
+  padding-right: 78px; /* Reserve space on top-right for Fullscreen & Settings icons */
+}
+
+.brand-row {
+  gap: 5px;
+  flex-shrink: 0;
+}
+
+.monopoly-swirl svg {
+  width: 24px;
+  height: 24px;
+}
+
+.monopoly-wordmark {
+  font-size: 1.15rem;
+}
+
+.cam-bar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+  min-width: 0;
+}
+
+.cam-bar::-webkit-scrollbar {
+  display: none;
+}
+
+.cam-bar .monopoly-dark-btn {
+  padding: 5px 7px;
+  font-size: 0.68rem;
+  border-radius: 6px;
+  min-height: 28px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+/* Hide redundant +/- zoom buttons on mobile since 2-finger pinch zoom is native */
+#btn-zoom-in,
+#btn-zoom-out {
+  display: none;
+}
+
+/* Icon-only Fullscreen & Settings docked neatly inside the top-right of the header bar */
+.hud-bottom-center {
+  top: calc(max(6px, env(safe-area-inset-top)) + 5px);
+  bottom: auto;
+  left: auto;
+  right: calc(max(8px, env(safe-area-inset-right)) + 8px);
+  transform: none;
+  gap: 4px;
+  z-index: 12;
+}
+
+.hud-bottom-center .util-btn-label {
+  display: none;
+}
+
+.hud-bottom-center .monopoly-dark-btn.large-util {
+  padding: 0;
+  width: 30px;
+  height: 28px;
+  border-radius: 6px;
+  justify-content: center;
+  background: rgba(34, 40, 52, 0.96);
+}
+
+/* 2. HORIZONTAL SCROLLABLE PLAYER STRIP BELOW HEADER (Keeps center 3D board 100% open!) */
+.hud-top-right {
+  top: calc(max(6px, env(safe-area-inset-top)) + 74px);
+  left: max(8px, env(safe-area-inset-left));
+  right: max(8px, env(safe-area-inset-right));
+  width: auto;
+  max-height: none;
+  flex-direction: row;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
+  gap: 6px;
+  padding: 2px 0;
+}
+
+.hud-top-right::-webkit-scrollbar {
+  display: none;
+}
+
+.monopoly-player-row {
+  flex-direction: column-reverse;
+  align-items: stretch;
+  background: rgba(22, 26, 36, 0.92);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 5px 7px;
+  gap: 4px;
+  min-width: 132px;
+  flex-shrink: 0;
+}
+
+.p-card-box {
+  background: transparent;
+  border: none;
+  padding: 0;
+  gap: 6px;
+}
+
+.p-card-box.active-turn {
+  box-shadow: none;
+}
+
+.monopoly-player-row:has(.p-card-box.active-turn) {
+  border-color: #38bdf8;
+  box-shadow: 0 0 12px rgba(56, 189, 248, 0.28);
+}
+
+.monopoly-oct-avatar {
+  width: 32px;
+  height: 32px;
+}
+
+.monopoly-oct-avatar::after {
+  width: 26px;
+  height: 26px;
+  font-size: 1rem;
+}
+
+.p-username {
+  font-size: 0.76rem;
+  max-width: 68px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.p-level,
+.p-underline {
+  display: none;
+}
+
+.p-status-line {
+  font-size: 0.62rem;
+}
+
+.p-left-controls {
+  min-width: 0;
+  width: 100%;
+  justify-content: space-between;
+  border-top: 1px solid rgba(255, 255, 255, 0.07);
+  padding-top: 4px;
+  gap: 4px;
+}
+
+.p-money-stack {
+  flex-direction: row;
+  align-items: center;
+  justify-content: space-between;
+  flex: 1;
+  gap: 4px;
+}
+
+.p-target-btn {
+  width: 22px;
+  height: 22px;
+  font-size: 0.8rem;
+  border-radius: 4px;
+  flex-shrink: 0;
+}
+
+.p-cash-val {
+  font-size: 0.72rem;
+}
+
+.monopoly-cyan-mini {
+  font-size: 0.64rem;
+  padding: 3px 6px;
+  min-width: 46px;
+  border-radius: 4px;
+}
+
+/* 3. BOTTOM THUMB ZONE: Left Stacked Action Controls + Right Compact Trades/History */
+.hud-bottom-left {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  left: max(8px, env(safe-area-inset-left));
+  display: flex;
+  flex-direction: column-reverse; /* Primary Roll/Buy/End button sits lowest right under the thumb! */
+  gap: 6px;
+  width: calc(52vw - 12px);
+  max-width: 195px;
+}
+
+.hud-bottom-left .monopoly-action-btn {
+  width: 100%;
+  padding: 10px 11px;
+  min-height: 40px;
+  font-size: 0.78rem;
+  border-radius: 7px;
+  justify-content: center;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.45);
+}
+
+.hud-bottom-right {
+  bottom: max(10px, env(safe-area-inset-bottom));
+  right: max(8px, env(safe-area-inset-right));
+  width: calc(46vw - 12px);
+  max-width: 185px;
+  height: 158px;
+  border-radius: 8px;
+  background: rgba(20, 24, 34, 0.92);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+}
+
+.ping-bar {
+  font-size: 0.56rem;
+  top: -15px;
+}
+
+.feed-tab {
+  font-size: 0.66rem;
+  padding: 6px 3px;
+}
+
+/* 4. FLOATING DEED CARD & WAITING BANNER ABOVE THUMB ZONE */
+.monopoly-deed-float {
+  top: auto;
+  bottom: calc(max(10px, env(safe-area-inset-bottom)) + 178px);
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(260px, calc(100vw - 24px));
+  border-radius: 8px;
+}
+
+.waiting-host-pill {
+  top: calc(max(6px, env(safe-area-inset-top)) + 118px);
+  bottom: auto;
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100vw - 20px);
+  padding: 6px 12px;
+  font-size: 0.72rem;
+  gap: 7px;
+}
+
+/* 5. FULL-SCREEN / BOTTOM-SHEET FRIENDLY MODALS FOR HANDHELD SCREENS */
+.monopoly-overlay {
+  padding: 10px;
+  align-items: flex-end;
+  overflow-y: auto;
+}
+
+.monopoly-auction-window {
+  grid-template-columns: 1fr;
+  max-height: 86vh;
+  overflow-y: auto;
+  border-radius: 12px;
+}
+
+.auc-col-left {
+  border-right: none;
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 12px 14px;
+}
+
+.auc-col-mid {
+  padding: 14px;
+}
+
+.auc-col-right {
+  border-left: none;
+  border-top: 1px solid var(--border-subtle);
+  padding: 12px 14px;
+}
+
+.trade-split,
+.monopoly-own-auc-window,
+.lobby-cols {
+  grid-template-columns: 1fr;
+}
+
+.own-auc-left {
+  border-right: none;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.trade-pane:first-child {
+  border-right: none;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.monopoly-lobby-window,
+.monopoly-trade-window,
+.monopoly-own-auc-wrap,
+.monopoly-compact-window {
+  max-height: 88vh;
+  overflow-y: auto;
+  border-radius: 12px;
+}
+
+.lobby-footer {
+  flex-direction: column;
+  gap: 10px;
+  align-items: stretch;
+}
+
+.real-card-stage {
+  width: min(340px, calc(100vw - 24px));
+  height: 215px;
+  margin: auto;
+}
+
+
+.trade-pardon-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid var(--border-subtle);
+  border-radius: 4px;
+  padding: 6px 10px;
+  font-size: 0.76rem;
+  color: #e2e8f0;
+  margin-top: 2px;
+}
+
+.pardon-step-btns {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.pardon-step-btn {
+  background: #252b38;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  color: #ffffff;
+  width: 24px;
+  height: 24px;
+  border-radius: 4px;
+  font-weight: 800;
+  cursor: pointer;
+}
+
+.pardon-step-btn:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+/* Active Turn Indicator Banner above Action Stack */
+.turn-status-banner {
+  position: fixed;
+  bottom: 215px;
+  left: 18px;
+  z-index: 10;
+  width: 210px;
+  background: rgba(20, 24, 34, 0.94);
+  border: 1px solid var(--turn-color, rgba(56, 189, 248, 0.45));
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45);
+  border-radius: 6px;
+  padding: 7px 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.76rem;
+  font-weight: 700;
+  color: #f8fafc;
+}
+
+.turn-status-dot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--turn-color, #38bdf8);
+  box-shadow: 0 0 8px var(--turn-color, #38bdf8);
+  flex-shrink: 0;
+}
+
+/* Inline Property Color Badges in History & Trade Summary */
+.prop-badge-inline {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  background: rgba(255, 255, 255, 0.06);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  border-radius: 3px;
+  padding: 1px 5px;
+  font-weight: 700;
+  font-size: 0.68rem;
+  color: #f8fafc;
+  vertical-align: middle;
+}
+
+.prop-badge-swatch {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+
+/* Unified Mobile View Applied Across All Devices */
+.turn-status-banner {
+  display: none !important;
+}
+
+
+/* Property Planning & Strategy Controls inside Manage Modal */
+.manage-plan-bar {
+  background: #141823;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.manage-plan-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 0.74rem;
+  color: #cbd5e1;
+}
+
+.plan-chip {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 4px;
+  padding: 3px 8px;
+}
+
+.plan-chip strong {
+  color: #7dd3fc;
+}
+
+.manage-plan-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.manage-filter-tabs {
+  display: flex;
+  gap: 5px;
+}
+
+.manage-filter-btn {
+  background: #222836;
+  border: 1px solid rgba(255, 255, 255, 0.12);
+  color: #cbd5e1;
+  border-radius: 4px;
+  padding: 4px 10px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.manage-filter-btn.active {
+  background: var(--monopoly-cyan);
+  border-color: var(--monopoly-cyan);
+  color: #ffffff;
+}
+
+.manage-rent-meta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 0.72rem;
+  color: #94a3b8;
+  background: rgba(0, 0, 0, 0.22);
+  padding: 5px 8px;
+  border-radius: 4px;
+}
+
+.manage-rent-meta strong {
+  color: #f8fafc;
+}
+
+/* Reload Resume Banner (5-second prompt from localStorage) */
+.resume-game-banner {
+  position: fixed;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 45;
+  background: rgba(18, 22, 32, 0.96);
+  border: 1px solid var(--monopoly-cyan);
+  box-shadow: 0 10px 28px rgba(0, 0, 0, 0.55);
+  border-radius: 8px;
+  padding: 10px 14px;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  max-width: calc(100vw - 24px);
+}
+
+.resume-banner-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.78rem;
+  color: #f8fafc;
+}
+
+.resume-banner-btns {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+
+/* Unified Mobile View Applied Across All Devices */
+.resume-game-banner {
+  top: calc(max(8px, env(safe-area-inset-top)) + 52px);
+  padding: 8px 10px;
+  gap: 8px;
+  font-size: 0.72rem;
+}
+
+
+/* Highlight incoming trades addressed to the current player */
+.trade-card-mini.incoming-for-me {
+  border: 1.5px solid #22c55e;
+  background: linear-gradient(135deg, rgba(34, 197, 94, 0.22), rgba(15, 23, 42, 0.94));
+  box-shadow: 0 0 14px rgba(34, 197, 94, 0.32);
+}
+
+.trade-for-me-badge {
+  background: #22c55e;
+  color: #052e16;
+  font-size: 0.62rem;
+  font-weight: 800;
+  padding: 2px 6px;
+  border-radius: 4px;
+  letter-spacing: 0.04em;
+}
+
+/* Unified Mobile View Cross-Device Polish */
+#btn-zoom-in,
+#btn-zoom-out {
+  display: inline-flex;
+}
+
+.monopoly-overlay {
+  align-items: center;
+}
+
+.monopoly-auction-window,
+.monopoly-lobby-window,
+.monopoly-trade-window,
+.monopoly-own-auc-wrap,
+.monopoly-compact-window {
+  margin: auto;
+}
+
+/* Collapsible Trades & History Box (Default: Normal Size) */
+.feed-collapse-btn {
+  background: rgba(255, 255, 255, 0.06);
+  border: none;
+  border-left: 1px solid var(--border-subtle);
+  color: #cbd5e1;
+  font-size: 0.78rem;
+  font-weight: 800;
+  padding: 0 8px;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.feed-collapse-btn:hover {
+  background: rgba(56, 189, 248, 0.22);
+  color: #ffffff;
+}
+
+.hud-bottom-right.collapsed {
+  height: auto;
+  min-height: 0;
+}
+
+.hud-bottom-right.collapsed .feed-col-tabs {
+  border-bottom: none;
+}
+
+.hud-bottom-right.collapsed .feed-list {
+  display: none !important;
+}
+
+.hud-bottom-right.collapsed.has-incoming-trade {
+  border-color: #22c55e;
+  box-shadow: 0 0 12px rgba(34, 197, 94, 0.35);
+}
+
+.monopoly-dark-btn.exit-game-btn {
+  border-color: rgba(239, 68, 68, 0.45);
+  color: #fca5a5;
+}
+
+.monopoly-dark-btn.exit-game-btn:hover {
+  background: rgba(220, 38, 38, 0.28);
+  border-color: #ef4444;
+  color: #ffffff;
+}
+
+.monopoly-dark-btn.end-all-btn {
+  border-color: rgba(245, 158, 11, 0.55);
+  color: #fde68a;
+  background: rgba(120, 53, 15, 0.35);
+}
+
+.monopoly-dark-btn.end-all-btn:hover {
+  background: rgba(217, 119, 6, 0.38);
+  border-color: #f59e0b;
+  color: #ffffff;
+}
+
+/* End-of-Game Match Summary Card */
+.match-summary-window {
+  max-width: 440px;
+  width: min(440px, calc(100vw - 20px));
+  border: 1.5px solid rgba(250, 204, 21, 0.45);
+  box-shadow: 0 20px 48px rgba(0, 0, 0, 0.72);
+}
+
+.summary-winner-hero {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  background: linear-gradient(135deg, rgba(250, 204, 21, 0.16), rgba(56, 189, 248, 0.12));
+  border: 1px solid rgba(250, 204, 21, 0.35);
+  border-radius: 10px;
+  padding: 10px 12px;
+}
+
+.summary-hero-badge {
+  width: 44px;
+  height: 44px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.45rem;
+  background: rgba(15, 23, 42, 0.85);
+  border: 2px solid var(--winner-color, #facc15);
+  flex-shrink: 0;
+}
+
+.summary-highlights-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+}
+
+.summary-stat-tile {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 7px 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.summary-stat-lbl {
+  font-size: 0.64rem;
+  color: #94a3b8;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.summary-stat-val {
+  font-size: 0.84rem;
+  font-weight: 800;
+  color: #f8fafc;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.summary-standings-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.summary-player-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 8px;
+  padding: 7px 10px;
+  font-size: 0.78rem;
+}
+
+.summary-player-row.is-winner {
+  border-color: rgba(250, 204, 21, 0.55);
+  background: rgba(250, 204, 21, 0.1);
+}
+
+.summary-player-row.is-bankrupt {
+  opacity: 0.62;
+}
